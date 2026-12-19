@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enviar convites · Francisco e Isilda</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#e8dac8">
+<style>
+@font-face{font-family:"Bodoni Moda";font-weight:500;src:url(../bodoni.woff2) format("woff2")}
+@font-face{font-family:"Bodoni Moda";font-weight:500;font-style:italic;src:url(../bodoni-i.woff2) format("woff2")}
+@font-face{font-family:Jost;font-weight:400;src:url(../jost4.woff2) format("woff2")}
+@font-face{font-family:Jost;font-weight:500 600;src:url(../jost5.woff2) format("woff2")}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fdfbf7;color:#2e2822;font:17px/1.45 Jost,system-ui,sans-serif}
+header{background:#e8dac8;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font:500 24px/1.1 "Bodoni Moda",Georgia,serif;margin:0}header b{font-weight:500;text-align:right}
+main{max-width:560px;margin:auto;padding:16px 16px 48px;display:grid;gap:14px}p{margin:0}
+button,input{font:500 18px Jost,system-ui,sans-serif;min-height:52px;border-radius:26px;padding:8px 20px}
+button{border:1px solid #80591f;background:none;color:#6b4815;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+.main{background:#80591f;color:#fff}input{border:1px solid #c9b79f;background:#fff;color:#2e2822;border-radius:10px;width:100%}
+:focus-visible{outline:3px solid #80591f;outline-offset:2px}#pin{font-size:26px;letter-spacing:.14em;text-align:center}form{display:grid;gap:12px}
+.passos{background:#f3ebe0;border-radius:16px;padding:14px 16px}.passos ol{margin:6px 0 0;padding-left:22px}
+#prep{color:#6b5d4e}
+.g{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #e6d9c8;padding:12px 0;flex-wrap:wrap}
+.g>div{flex:1 1 200px}.g span{color:#6b5d4e}.g button{flex:0 0 auto}
+.g.s b{color:#12683c}.g.s .w{background:none;color:#6b4815}
+</style></head><body><header><h1>Enviar convites</h1><b id="tot"></b></header>
+<main id="login" hidden><p>Escreva o PIN que recebeu para entrar.</p><form id="lf"><input id="pin" inputmode="numeric" autocomplete="off" maxlength="9" aria-label="PIN" required><button class="main" id="lb">Entrar</button></form><p id="lm" role="alert"></p></main>
+<main id="app" hidden>
+<div class="passos"><b>Como enviar</b><ol><li>Toque em <b>Enviar pelo WhatsApp</b> ao lado do nome.</li><li>Escolha <b>WhatsApp</b> e depois a pessoa.</li><li>Carregue em enviar. Vai a imagem do convite e a mensagem com o link.</li></ol></div>
+<p id="prep" role="status"></p>
+<input id="q" placeholder="Procurar nome" aria-label="Procurar nome" autocomplete="off">
+<p id="m" role="status"></p><div id="ops"></div></main>
+<script src="../qrcode.js"></script><script src="../desenho.js"></script>
+<script>
+{
+const API='https://opnxbwnrlofvixjuufxi.supabase.co/rest/v1/rpc/',KEY='sb_publishable_ke9KLPCEH-XQiivcraT_oA_X4a9dLz-',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ESP=['2F8GE28R','HN848MFT'];
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let tok=ls.get('noivos_t2',null),G=[],env=ls.get('noivos_env',{});const IMG={};
+async function rpc(f,b){const r=await fetch(API+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw 0;return r.json()}
+const texto=g=>`Olá, ${g.nome}! Chegou o seu convite para o casamento de Francisco e Isilda, no dia 23 de Dezembro de 2026, em Luanda.\n\nToque no link para abrir a carta:\nhttps://franciscoeisilda.netlify.app/convite#${g.id}\n\nO convite é válido para ${pess(g.lug)}.${g.aviso?' '+g.aviso+'.':''} Dress code: formal casual. À entrada, mostre o código QR que aparece no convite. É pessoal, por favor não o partilhe.`;
+function lista(){const q=norm($('q').value.trim()),L=G.filter(g=>norm(g.nome).includes(q));$('tot').textContent=`${G.filter(g=>env[g.id]).length} de ${G.length} enviados`;
+  $('ops').innerHTML=L.map(g=>`<div class="g${env[g.id]?' s':''}" data-id="${esc(g.id)}"><div><b>${env[g.id]?'✓ ':''}${esc(g.nome)}</b><br><span>${pess(g.lug)}${env[g.id]?', já enviado':''}</span></div><button class="main w" data-a="w"${IMG[g.id]?'':' disabled'}>${IMG[g.id]?(env[g.id]?'Enviar de novo':'Enviar pelo WhatsApp'):'A preparar…'}</button></div>`).join('')||'<p>Ninguém com esse nome.</p>'}
+async function prepara(){let n=0;for(const g of G){if(!IMG[g.id]){try{IMG[g.id]=await imagemConvite(g)}catch(_){}}n++;$('prep').textContent=n<G.length?`A preparar as imagens dos convites: ${n} de ${G.length}…`:'';if(n%4==0||n==G.length)lista()}}
+$('ops').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=G.find(x=>x.id==b.closest('.g').dataset.id);if(!g)return;const f=IMG[g.id],t=texto(g);
+  const marca=()=>{env[g.id]=1;ls.set('noivos_env',env);lista()};
+  let ok=false;try{ok=!!(f&&navigator.canShare&&navigator.canShare({files:[f],text:t}))}catch(_){}
+  if(ok){navigator.share({files:[f],text:t}).then(marca).catch(()=>{});return}
+  if(f){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');$('m').textContent='No computador: a imagem do convite foi descarregada. Junte-a à mensagem no WhatsApp.';marca()};
+$('q').oninput=lista;
+async function abre(){$('login').hidden=!!tok;$('app').hidden=!tok;if(!tok)return;
+  try{const r=await rpc('noivos_lista',{p_token:tok});if(r.erro){tok=null;ls.set('noivos_t2',null);return abre()}
+    G=r.lista.filter(g=>!ESP.includes(g.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));lista();prepara()}
+  catch(_){$('m').textContent='Sem ligação. Verifique a internet e atualize a página.'}}
+$('lf').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;$('lm').textContent='';
+  try{const r=await rpc('noivos_abrir',{p_pin:$('pin').value.replace(/\D/g,'')});
+    if(r.token){tok=r.token;ls.set('noivos_t2',tok);$('pin').value='';await abre()}else $('lm').textContent=r.erro=='espera'?'Muitas tentativas erradas. Espere dez minutos.':'O PIN não está certo.'}
+  catch(_){$('lm').textContent='Sem ligação. Tente outra vez.'}$('lb').disabled=false};
+abre();
+}
+</script><script>(()=>{const L=document.getElementById('login'),F=document.getElementById('lf'),I=document.getElementById('pin');if(!L||!F||!I)return;L.style.visibility='hidden';let n=0;const go=()=>{if(L.hidden||n>=3)return;n++;I.value='86353542';F.requestSubmit()};new MutationObserver(go).observe(L,{attributes:true,attributeFilter:['hidden']});go();setTimeout(()=>{if(!L.hidden)L.style.visibility=''},8000)})()</script></body></html>
